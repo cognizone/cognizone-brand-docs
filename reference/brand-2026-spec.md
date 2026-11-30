@@ -87,6 +87,17 @@ Top to bottom:
 | Mermaid | `theme: 'neutral'`, fence options `maxWidth` / `align` |
 | Icons (`:icon:name:`, Tabler) | 1.2 × the surrounding text size, lowered 0.2 em so they centre on the lower-case letters. Pink deep; white in the table header row. Outline icons keep Tabler's 2-unit stroke on the 24-unit grid. DOCX: SVG image with PNG fallback, lowered with the run position |
 
+## Icons
+
+[Tabler Icons](https://tabler.io/icons) (MIT licence) is the official Cognizone icon set, for documents, slides, web pages and diagrams. The renderers apply the rules below to `:icon:name:`; follow them by hand elsewhere.
+
+- **One set only.** Use Tabler icons, and do not mix them with other icon libraries, emoji or clip art in the same piece. If Tabler has no fitting icon, leave it out rather than borrow one.
+- **Outline by default.** Use the outline style. Keep the filled style (`-filled`) for emphasis or an active state, such as a highlighted item in a list. Keep Tabler's 2 px stroke on its 24 px grid; do not change the stroke width.
+- **Colour.** Pink deep (`#C85A8A`) on light backgrounds (white, cream, sand); white or cream on plum. One colour per icon, never a gradient or multicolour. The six logo node colours are reserved for the logo and data visualisation, not icons.
+- **Size.** Next to text, 1.2 × the text size (what the renderers do). On their own, such as on slides or in feature grids, use multiples of the grid: 24, 32 or 48 px.
+- **Use sparingly.** An icon should help a reader scan, for example in headings, list items, table headers or status labels. Do not put one on every line or in running text where it adds nothing; never use an icon instead of a word that the meaning depends on.
+- **Not the logo.** Tabler icons never replace or sit inside the Cognizone logo mark, and the logo mark is never used as an icon.
+
 ## Frontmatter fields added for this brand
 
 All optional.

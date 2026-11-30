@@ -227,6 +227,7 @@ Write `:icon:name:` anywhere in the text to insert a [Tabler icon](https://table
 - Icons stay out of the contents page: a heading `:icon:database: Data sources` is listed as "Data sources".
 - An unknown name is left as text, with a warning on stderr. Inside `` `code` `` the marker is not replaced.
 - Word: the icon is an SVG image with a PNG fallback, so it stays sharp in Word 2016 and later.
+- Tabler is the brand's official icon set. When and how to use icons, in documents and elsewhere: [brand spec, Icons](reference/brand-2026-spec.md#icons).
 
 ## Output preview
 
