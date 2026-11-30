@@ -6,6 +6,10 @@ const { marked } = require('marked');
 const matter = require('gray-matter');
 const fs = require('fs');
 const path = require('path');
+const { iconExtension } = require('./icons');
+
+// `:icon:name:` (Tabler icons) for every renderer that lexes with this marked instance
+marked.use({ extensions: [iconExtension] });
 
 function slugify(text) {
   return text.toLowerCase().trim()

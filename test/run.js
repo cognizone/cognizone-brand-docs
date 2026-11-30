@@ -898,6 +898,51 @@ try {
   }
 }
 
+// :icon:name: (Tabler): inline SVG in PDF/HTML, SVG + PNG fallback image in DOCX;
+// unknown names and code spans stay text, and the contents entry has no marker
+try {
+  const md = path.join(OUT_DIR, 'icons.md');
+  fs.writeFileSync(md, '---\ntitle: Icons\n---\n\n## :icon:database: Data\n\n'
+    + 'Text :icon:check: and :icon:heart-filled: and :icon:no-such-icon: and `:icon:check:`.\n\n'
+    + '| :icon:users: Who |\n|---|\n| :icon:user: Ann |\n');
+  const { parseMarkdown } = require('../bin/parse');
+  console.warn = () => {};
+  const parsed = parseMarkdown(md);
+  console.warn = _origWarn;
+  assert('icons: contents entry and slug without the marker',
+    parsed.tocEntries[0].text === 'Data' && parsed.tocEntries[0].id === 'data', JSON.stringify(parsed.tocEntries[0]));
+
+  const htmlOut = path.join(OUT_DIR, 'icons.html');
+  const res = require('child_process').spawnSync(process.execPath, [CONVERT, md, htmlOut, '--format', 'html']);
+  const html = fs.readFileSync(htmlOut, 'utf8');
+  assert('icons html: inline SVGs, unknown name and code span left as text',
+    (html.match(/<svg [^>]*class="icon"/g) || []).length === 5
+    && html.includes(':icon:no-such-icon:') && html.includes('<code>:icon:check:</code>')
+    && /svg\.icon \{ color: var\(--pink-deep\)/.test(html));
+  assert('icons: unknown name warns once', (res.stderr.toString().match(/Unknown icon "no-such-icon"/g) || []).length === 1,
+    res.stderr.toString());
+
+  // PDF uses the same marked output as HTML; this checks the print path accepts the SVGs
+  const pdfOut = path.join(OUT_DIR, 'icons.pdf');
+  execFileSync(process.execPath, [CONVERT, md, pdfOut, '--format', 'pdf'], { stdio: 'pipe' });
+  assert('icons pdf: file created', fs.statSync(pdfOut).size > 10000);
+
+  const docxOut = path.join(OUT_DIR, 'icons.docx');
+  execFileSync(process.execPath, [CONVERT, md, docxOut, '--format', 'docx'], { stdio: 'pipe' });
+  const xml = execFileSync('unzip', ['-p', docxOut, 'word/document.xml']).toString();
+  const media = execFileSync('unzip', ['-l', docxOut]).toString();
+  const svgs = execFileSync('unzip', ['-p', docxOut, 'word/media/*.svg']).toString();
+  assert('icons docx: 5 lowered drawings with SVG + PNG fallback',
+    (xml.match(/<w:position w:val="-\d+"\/><\/w:rPr><w:drawing>/g) || []).length === 5
+    && xml.includes('svgBlip') && (media.match(/\.svg/g) || []).length === 5, media);
+  assert('icons docx: pink deep icons, white in the table header',
+    svgs.includes('stroke="#C85A8A"') && svgs.includes('fill="#C85A8A"') && svgs.includes('stroke="#FFFFFF"'));
+  assert('icons docx: unknown name left as text', xml.includes(':icon:no-such-icon:'));
+} catch (e) {
+  console.warn = _origWarn;
+  assert('icons: rendering', false, e.stderr?.toString() || e.message);
+}
+
 // Chrome embeds a variable font as Type 3 outlines (no BaseFont), which viewers draw thin;
 // the 2026 PDF uses static instances, which embed as named TrueType fonts
 {

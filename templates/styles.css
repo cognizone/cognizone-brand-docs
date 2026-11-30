@@ -424,6 +424,17 @@ a {
   text-decoration: none;
 }
 
+/* ── Icons (:icon:name:, Tabler) ──────────────────────────────────────────── */
+
+/* Pink deep, like bullets and section numbers; white on the plum table header */
+svg.icon {
+  color: var(--pink-deep);
+}
+
+thead th svg.icon {
+  color: inherit;
+}
+
 /* ── Horizontal rule ──────────────────────────────────────────────────────── */
 
 hr {

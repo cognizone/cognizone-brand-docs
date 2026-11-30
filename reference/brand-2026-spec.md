@@ -85,6 +85,7 @@ Top to bottom:
 | Horizontal rule | 0.5 pt rule colour, space 10 above and below |
 | Images | Max width 100 % (PDF/HTML), max 500 px wide (DOCX) |
 | Mermaid | `theme: 'neutral'`, fence options `maxWidth` / `align` |
+| Icons (`:icon:name:`, Tabler) | 1.2 × the surrounding text size, lowered 0.2 em so they centre on the lower-case letters. Pink deep; white in the table header row. Outline icons keep Tabler's 2-unit stroke on the 24-unit grid. DOCX: SVG image with PNG fallback, lowered with the run position |
 
 ## Frontmatter fields added for this brand
 

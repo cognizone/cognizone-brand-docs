@@ -13,6 +13,7 @@ Works on macOS, Linux, and Windows — no bash or pandoc required. One step is m
 - **Auto-generated table of contents** with section numbers and page references (in Word files the page numbers need Word: automatic on macOS, a manual step elsewhere)
 - **Branded headers and footers** with logo, document title, client/project info, and page numbers
 - **Mermaid diagrams** — `\`\`\`mermaid` code blocks render as visual diagrams (flowcharts, sequence diagrams, etc.)
+- **Icons** — `:icon:database:` inserts a [Tabler icon](https://tabler.io/icons) in the brand's pink, in PDF, Word and HTML (no download needed)
 - **Full Markdown support** — headings, tables, lists (nested/mixed), code blocks, blockquotes, images, links, inline formatting
 - **HTML `<img>` tags** with width/height for precise image sizing (give only one and the other follows the image's aspect ratio)
 - **YAML frontmatter** for document metadata (title, subtitle, summary, id, type, status, version, date, author, client, project, classification)
@@ -209,6 +210,23 @@ flowchart LR
 | `align` | `left`, `center`, `right` | `center` | Paragraph alignment of the diagram |
 
 Unknown or invalid values are ignored with a warning on stderr; the diagram still renders with defaults.
+
+## Icons
+
+Write `:icon:name:` anywhere in the text to insert a [Tabler icon](https://tabler.io/icons) (over 5,000, MIT licence). The icons ship with the tool, so nothing is downloaded and the output works offline.
+
+```markdown
+## :icon:database: Data sources
+
+- :icon:check: Validated against the SHACL shapes
+- :icon:x: Not yet published
+```
+
+- Use the name shown on the Tabler website. Add `-filled` for the filled version where one exists: `:icon:heart-filled:`.
+- Icons are sized to the text around them (body, headings, tables) and drawn in pink deep (`#C85A8A`); in the plum table header row they are white.
+- Icons stay out of the contents page: a heading `:icon:database: Data sources` is listed as "Data sources".
+- An unknown name is left as text, with a warning on stderr. Inside `` `code` `` the marker is not replaced.
+- Word: the icon is an SVG image with a PNG fallback, so it stays sharp in Word 2016 and later.
 
 ## Output preview
 

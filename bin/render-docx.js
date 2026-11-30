@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { parseMermaidOpts } = require('./mermaid-opts');
 const { decodeEntities, imageInfo, isSvg, tagRe, attrValue } = require('./parse');
+const { iconSvg, collectIcons, ICON_EM, ICON_DROP_EM } = require('./icons');
 
 const {
   Document, Packer, Paragraph, TextRun, ExternalHyperlink, InternalHyperlink, ImageRun,
@@ -16,7 +17,7 @@ const {
   AlignmentType, HeadingLevel, WidthType, BorderStyle, TableLayoutType,
   SectionType, TabStopType, ShadingType, LevelFormat, VerticalAlignTable,
   FrameAnchorType, HorizontalPositionAlign, VerticalPositionAlign, HeightRule,
-  convertMillimetersToTwip, LineRuleType,
+  convertMillimetersToTwip, LineRuleType, RunProperties,
 } = docx;
 
 // ── Brand constants (reference/brand-2026-spec.md) ───────────────────────────
@@ -109,6 +110,43 @@ async function renderSvgToPng(browser, svg) {
   } finally {
     await page.close();
   }
+}
+
+// ── Icons (:icon:name:, Tabler) ──────────────────────────────────────────────
+// Word 2016+ draws the SVG; older Word and other viewers use the PNG fallback,
+// rasterized from a 128px copy (256px PNG: sharp up to an H2 icon, 24pt)
+const ICON_COLORS = [PINK_DEEP, WHITE]; // pink deep; white in the plum table header row
+let _iconImages = new Map(); // "name|RRGGBB" → { svg, png }
+
+async function prepareIcons(browser, names) {
+  _iconImages = new Map();
+  for (const name of names) {
+    for (const color of ICON_COLORS) {
+      const svg = Buffer.from(iconSvg(name, { color: `#${color}` }));
+      const png = await renderSvgToPng(browser, Buffer.from(iconSvg(name, { color: `#${color}`, attrs: 'width="128" height="128"' })));
+      if (png) _iconImages.set(`${name}|${color}`, { svg, png: png.data });
+    }
+  }
+}
+
+// Inline icon at ICON_EM × the font size (half-points), lowered by ICON_DROP_EM
+// like the PDF/HTML vertical-align. ImageRun takes no run properties, so the
+// lowering (w:position, half-points) is set on its run properties afterwards.
+function iconRun(name, size, color) {
+  const img = _iconImages.get(`${name}|${color}`);
+  if (!img) return new TextRun({ text: `:icon:${name}:` });
+  const px = Math.round(ICON_EM * size / 2 * 96 / 72 * 10) / 10;
+  const run = new ImageRun({
+    type: 'svg',
+    data: img.svg,
+    fallback: { type: 'png', data: img.png },
+    transformation: { width: px, height: px },
+    altText: { name, description: name, title: name },
+  });
+  const i = run.root.findIndex(c => c instanceof RunProperties);
+  const props = new RunProperties({ position: -Math.round(ICON_DROP_EM * size) });
+  if (i >= 0) run.root[i] = props; else run.root.unshift(props);
+  return run;
 }
 
 function collectMermaidBlocks(tokens) {
@@ -348,6 +386,10 @@ function inlineToRuns(tokens, ctx = {}) {
       case 'image':
         runs.push(imageRun(t.href, decodeEntities(t.text || '')));
         break;
+      case 'icon':
+        // White on the plum table header, pink deep everywhere else
+        runs.push(iconRun(t.name, ctx.size || ctx.iconSize || BODY_SIZE, ctx.color === WHITE ? WHITE : PINK_DEEP));
+        break;
       case 'br':
         runs.push(new TextRun({ break: 1 }));
         break;
@@ -407,7 +449,8 @@ function headingParagraphs(token) {
   const headingLevel = level === 2 ? HeadingLevel.HEADING_2
     : level === 3 ? HeadingLevel.HEADING_3
     : HeadingLevel.HEADING_4;
-  const contentRuns = inlineToRuns(token.tokens, { inherit: true });
+  // iconSize: the Heading2-4 style font sizes (the runs inherit them)
+  const contentRuns = inlineToRuns(token.tokens, { inherit: true, iconSize: { 2: 40, 3: 24 }[level] || 21 });
   const paragraphs = [];
   const children = [];
 
@@ -1115,12 +1158,14 @@ async function renderDocx(parsed, outputFile) {
     ],
   };
 
-  // Pre-render mermaid diagrams and SVG images to PNG, in one browser session (none
-  // is launched when the document has neither)
+  // Pre-render mermaid diagrams, SVG images and icon fallbacks to PNG, in one browser
+  // session (none is launched when the document has none of them)
   const mermaidImages = new Map();
   const mermaidCodes = collectMermaidBlocks(tokens);
   const svgSrcs = collectImageSrcs(tokens).filter(src => loadImage(src)?.svg);
-  if (mermaidCodes.length > 0 || svgSrcs.length > 0) {
+  const iconNames = [...new Set(collectIcons(tokens).map(t => t.name))];
+  _iconImages = new Map();
+  if (mermaidCodes.length > 0 || svgSrcs.length > 0 || iconNames.length > 0) {
     const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox'] });
     try {
       for (const code of mermaidCodes) {
@@ -1129,6 +1174,7 @@ async function renderDocx(parsed, outputFile) {
         }
       }
       await prepareSvgImages(browser, svgSrcs);
+      await prepareIcons(browser, iconNames);
     } finally {
       await browser.close();
     }
