@@ -7,7 +7,7 @@
 // handles `icon` tokens itself. An icon token has no text, so inlineText() leaves it
 // out of contents entries and heading slugs.
 
-const ICON_RE = /^:icon:([a-z0-9]+(?:-[a-z0-9]+)*):/;
+const ICON_RE = /^:icon:([^\s:]+):/;
 // Icon size relative to the text (PDF/HTML em, DOCX font size) and how far it is
 // lowered so the drawn part (2–22 of the 24-unit grid) centres on the lower-case letters
 const ICON_EM = 1.2;
@@ -18,10 +18,12 @@ let _outline, _filled;
 function nodesFor(name) {
   if (name.endsWith('-filled')) {
     _filled = _filled || require('@tabler/icons/tabler-nodes-filled.json');
-    return _filled[name.slice(0, -'-filled'.length)];
+    const base = name.slice(0, -'-filled'.length);
+    return Object.hasOwn(_filled, base) ? _filled[base] : undefined;
   }
   _outline = _outline || require('@tabler/icons/tabler-nodes-outline.json');
-  return _outline[name];
+  // Own keys only: `constructor` is not an icon
+  return Object.hasOwn(_outline, name) ? _outline[name] : undefined;
 }
 
 function iconExists(name) {
@@ -39,8 +41,10 @@ function iconSvg(name, opts = {}) {
   const paint = name.endsWith('-filled')
     ? `fill="${color}"`
     : `fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"`;
+  // Some paths fill with currentColor, which a standalone SVG (Word) does not define:
+  // Word leaves them out, so they get the colour itself
   const body = nodes.map(([tag, a]) =>
-    `<${tag} ${Object.entries(a).map(([k, v]) => `${k}="${attr(v)}"`).join(' ')}/>`).join('');
+    `<${tag} ${Object.entries(a).map(([k, v]) => `${k}="${attr(v === 'currentColor' ? color : v)}"`).join(' ')}/>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" ${paint}${opts.attrs ? ' ' + opts.attrs : ''}>${body}</svg>`;
 }
 
@@ -54,6 +58,8 @@ const iconExtension = {
     return i < 0 ? undefined : i;
   },
   tokenizer(src) {
+    // Not inside raw <code>, <kbd> or <pre> HTML
+    if (this.lexer.state.inRawBlock) return undefined;
     const m = ICON_RE.exec(src);
     if (!m) return undefined;
     if (!iconExists(m[1])) {
@@ -65,22 +71,25 @@ const iconExtension = {
     }
     return { type: 'icon', raw: m[0], name: m[1] };
   },
-  // Sized in em so it follows the text; the colour comes from the brand CSS (.icon)
+  // Sized in em so it follows the text; the colour comes from the brand CSS (.icon).
+  // The icon is taller than a line of text: the negative margin keeps it out of the
+  // line height without moving it
   renderer(token) {
     return iconSvg(token.name, {
-      attrs: `class="icon" aria-hidden="true" width="${ICON_EM}em" height="${ICON_EM}em" style="vertical-align:-${ICON_DROP_EM}em"`,
+      attrs: `class="icon" aria-hidden="true" width="${ICON_EM}em" height="${ICON_EM}em" style="vertical-align:-${ICON_DROP_EM}em;margin-top:-0.35em"`,
     });
   },
 };
 
-// Every icon token in a token tree (lists, tables and blockquotes included)
-function collectIcons(tokens, out = []) {
+// Every icon token in a token tree (lists, tables and blockquotes included); icons in
+// a table header row are marked inHeader (white on the plum fill, also inside a link)
+function collectIcons(tokens, out = [], header = false) {
   for (const t of tokens || []) {
-    if (t.type === 'icon') out.push(t);
-    collectIcons(t.tokens, out);
-    for (const item of t.items || []) collectIcons(item.tokens, out);
-    for (const cell of t.header || []) collectIcons(cell.tokens, out);
-    for (const row of t.rows || []) for (const cell of row) collectIcons(cell.tokens, out);
+    if (t.type === 'icon') { t.inHeader = header; out.push(t); }
+    collectIcons(t.tokens, out, header);
+    for (const item of t.items || []) collectIcons(item.tokens, out, header);
+    for (const cell of t.header || []) collectIcons(cell.tokens, out, true);
+    for (const row of t.rows || []) for (const cell of row) collectIcons(cell.tokens, out, header);
   }
   return out;
 }

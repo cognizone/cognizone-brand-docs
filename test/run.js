@@ -899,12 +899,15 @@ try {
 }
 
 // :icon:name: (Tabler): inline SVG in PDF/HTML, SVG + PNG fallback image in DOCX;
-// unknown names and code spans stay text, and the contents entry has no marker
+// unknown names (also `constructor`, an Object.prototype key), code spans and raw
+// <kbd> stay text, and the contents entry has no marker
 try {
+  const { spawnSync } = require('child_process');
   const md = path.join(OUT_DIR, 'icons.md');
   fs.writeFileSync(md, '---\ntitle: Icons\n---\n\n## :icon:database: Data\n\n'
     + 'Text :icon:check: and :icon:heart-filled: and :icon:no-such-icon: and `:icon:check:`.\n\n'
-    + '| :icon:users: Who |\n|---|\n| :icon:user: Ann |\n');
+    + 'Also :icon:constructor: and :icon:Check: and <kbd>:icon:check:</kbd> and :icon:percentage-50:.\n\n'
+    + '| :icon:users: Who | [:icon:world: Link](https://example.com) |\n|---|---|\n| :icon:user: Ann | Plain |\n');
   const { parseMarkdown } = require('../bin/parse');
   console.warn = () => {};
   const parsed = parseMarkdown(md);
@@ -913,30 +916,47 @@ try {
     parsed.tocEntries[0].text === 'Data' && parsed.tocEntries[0].id === 'data', JSON.stringify(parsed.tocEntries[0]));
 
   const htmlOut = path.join(OUT_DIR, 'icons.html');
-  const res = require('child_process').spawnSync(process.execPath, [CONVERT, md, htmlOut, '--format', 'html']);
+  const res = spawnSync(process.execPath, [CONVERT, md, htmlOut, '--format', 'html']);
   const html = fs.readFileSync(htmlOut, 'utf8');
-  assert('icons html: inline SVGs, unknown name and code span left as text',
-    (html.match(/<svg [^>]*class="icon"/g) || []).length === 5
-    && html.includes(':icon:no-such-icon:') && html.includes('<code>:icon:check:</code>')
-    && /svg\.icon \{ color: var\(--pink-deep\)/.test(html));
-  assert('icons: unknown name warns once', (res.stderr.toString().match(/Unknown icon "no-such-icon"/g) || []).length === 1,
-    res.stderr.toString());
+  assert('icons html: inline SVGs; unknown names, code span and raw <kbd> left as text',
+    res.status === 0 && (html.match(/<svg [^>]*class="icon"/g) || []).length === 7
+    && html.includes(':icon:no-such-icon:') && html.includes(':icon:constructor:') && html.includes(':icon:Check:')
+    && html.includes('<code>:icon:check:</code>') && html.includes('<kbd>:icon:check:</kbd>')
+    && /svg\.icon \{ color: var\(--pink-deep\)/.test(html), res.stderr.toString());
+  const stderr = res.stderr.toString();
+  assert('icons: each unknown name warns once',
+    ['no-such-icon', 'constructor', 'Check'].every(n => stderr.split(`Unknown icon "${n}"`).length === 2), stderr);
+  // currentColor child paths: the standalone (Word) SVG gets the colour itself
+  const { iconSvg } = require('../bin/icons');
+  const coloured = iconSvg('percentage-50', { color: '#C85A8A' });
+  assert('icons: currentColor resolved when a colour is given, kept without one',
+    !coloured.includes('currentColor') && /<path [^>]*fill="#C85A8A"/.test(coloured)
+    && iconSvg('percentage-50').includes('currentColor'), coloured);
 
   // PDF uses the same marked output as HTML; this checks the print path accepts the SVGs
   const pdfOut = path.join(OUT_DIR, 'icons.pdf');
   execFileSync(process.execPath, [CONVERT, md, pdfOut, '--format', 'pdf'], { stdio: 'pipe' });
   assert('icons pdf: file created', fs.statSync(pdfOut).size > 10000);
+  // An icon must not make its line taller: in the row ":icon:user: Ann | Plain" both
+  // cells' text sits on the same line (1.74pt apart without the negative margin)
+  const hasPdftotext = !spawnSync('pdftotext', ['-v']).error;
+  const yMin = (bbox, word) => Number(new RegExp(`yMin="([\\d.]+)"[^>]*>${word}</word>`).exec(bbox)?.[1]);
+  const bbox = hasPdftotext ? execFileSync('pdftotext', ['-bbox-layout', pdfOut, '-']).toString() : '';
+  assert(`icons pdf: an icon does not lower its table cell's text${hasPdftotext ? '' : ' (skipped: pdftotext not installed)'}`,
+    !hasPdftotext || Math.abs(yMin(bbox, 'Ann') - yMin(bbox, 'Plain')) < 0.3, `${yMin(bbox, 'Ann')} vs ${yMin(bbox, 'Plain')}`);
 
   const docxOut = path.join(OUT_DIR, 'icons.docx');
   execFileSync(process.execPath, [CONVERT, md, docxOut, '--format', 'docx'], { stdio: 'pipe' });
   const xml = execFileSync('unzip', ['-p', docxOut, 'word/document.xml']).toString();
   const media = execFileSync('unzip', ['-l', docxOut]).toString();
   const svgs = execFileSync('unzip', ['-p', docxOut, 'word/media/*.svg']).toString();
-  assert('icons docx: 5 lowered drawings with SVG + PNG fallback',
-    (xml.match(/<w:position w:val="-\d+"\/><\/w:rPr><w:drawing>/g) || []).length === 5
-    && xml.includes('svgBlip') && (media.match(/\.svg/g) || []).length === 5, media);
-  assert('icons docx: pink deep icons, white in the table header',
-    svgs.includes('stroke="#C85A8A"') && svgs.includes('fill="#C85A8A"') && svgs.includes('stroke="#FFFFFF"'));
+  assert('icons docx: 7 lowered drawings with SVG + PNG fallback',
+    (xml.match(/<w:position w:val="-\d+"\/><\/w:rPr><w:drawing>/g) || []).length === 7
+    && xml.includes('svgBlip') && (media.match(/\.svg/g) || []).length === 7, media);
+  assert('icons docx: pink deep icons, white in the table header (also inside a link)',
+    svgs.includes('stroke="#C85A8A"') && svgs.includes('fill="#C85A8A"')
+    && svgs.split('<svg').filter(x => x.includes('stroke="#FFFFFF"')).length === 2);
+  assert('icons docx: no currentColor in the SVGs', !svgs.includes('currentColor'));
   assert('icons docx: unknown name left as text', xml.includes(':icon:no-such-icon:'));
 } catch (e) {
   console.warn = _origWarn;

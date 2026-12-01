@@ -128,6 +128,8 @@ never with plain pandoc. It uses the 2026 Cognizone brand.
 After a docx conversion, read the last lines of the output: if they say `ACTION NEEDED`,
 the contents page has no page numbers yet; tell the user to fill them in in Word
 (References → Update Table → "Update page numbers only").
+Icons are written `:icon:name:` with Tabler names (https://tabler.io/icons). An unknown
+name stays as text with an `Unknown icon` warning on stderr, so check the output for it.
 ```
 
 ## Document format
@@ -213,7 +215,7 @@ Unknown or invalid values are ignored with a warning on stderr; the diagram stil
 
 ## Icons
 
-Write `:icon:name:` anywhere in the text to insert a [Tabler icon](https://tabler.io/icons) (over 5,000, MIT licence). The icons ship with the tool, so nothing is downloaded and the output works offline.
+Write `:icon:name:` anywhere in the body text to insert a [Tabler icon](https://tabler.io/icons) (over 5,000, MIT licence). Frontmatter fields (`title`, `summary`, …) are printed as written. The icons ship with the tool, so nothing is downloaded and the output works offline.
 
 ```markdown
 ## :icon:database: Data sources

@@ -432,7 +432,7 @@ svg.icon {
 }
 
 thead th svg.icon {
-  color: inherit;
+  color: var(--white);
 }
 
 /* ── Horizontal rule ──────────────────────────────────────────────────────── */

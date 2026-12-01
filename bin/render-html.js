@@ -649,9 +649,9 @@ h6 .section-num {
 p { margin-top: 0; margin-bottom: 6pt; }
 
 a { color: var(--blue); text-decoration: none; }
-svg.icon { color: var(--pink-deep); }
-thead th svg.icon { color: inherit; }
 a:hover { text-decoration: underline; }
+svg.icon { color: var(--pink-deep); }
+thead th svg.icon { color: var(--white); }
 
 hr { border: none; border-top: 0.5pt solid var(--rule); margin: 10pt 0; }
 
