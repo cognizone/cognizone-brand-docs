@@ -6,6 +6,10 @@ const { marked } = require('marked');
 const matter = require('gray-matter');
 const fs = require('fs');
 const path = require('path');
+const { iconExtension } = require('./icons');
+
+// `:icon:name:` (Tabler icons) for every renderer that lexes with this marked instance
+marked.use({ extensions: [iconExtension] });
 
 function slugify(text) {
   return text.toLowerCase().trim()
@@ -270,7 +274,8 @@ function parseMarkdown(inputFile, opts = {}) {
         for (let i = idx + 1; i < sectionCounters.length; i++) sectionCounters[i] = 0;
 
         const number = sectionCounters.slice(1, idx + 1).join('.');
-        const plain = inlineText(token.tokens || []).trim();
+        // Whitespace collapsed, so an icon between two words (it has no text) leaves one space
+        const plain = inlineText(token.tokens || []).replace(/\s+/g, ' ').trim();
         // "_" is removed before slugifying, as the old punctuation-stripping did, so
         // existing anchors (e.g. "snake_case" → #snakecase) keep working
         const baseSlug = slugify(plain.replace(/_/g, '')) || 'section';

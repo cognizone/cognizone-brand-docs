@@ -22,6 +22,7 @@ bin/
   render-docx.js          # DOCX renderer (token tree → docx Document)
   render-html.js          # HTML renderer (self-contained single file, no Puppeteer)
   mermaid-opts.js         # Parses mermaid fence options (maxWidth, align)
+  icons.js                # `:icon:name:` Tabler icons: marked extension, SVG builder, DOCX helpers
 templates/
   styles.css              # Cognizone brand CSS for PDF output
   pdf-print.js            # Puppeteer script — renders HTML to PDF with headers/footers
@@ -66,6 +67,10 @@ The removed `--brand` option is still parsed so old scripts keep working, and is
 ### Link options (`rewriteLinks()` in `parse.js`)
 
 `rewriteLinks()` always runs and rewrites link tokens in place after lexing, so every renderer gets the result; renderers must render `parsed.tokens`, never re-lex the Markdown source (that misses the rewrite). `javascript:`, `vbscript:` and `data:` links always become their text. In folder merges `anchorPrefix` turns `#x` into `#doc-{i}-x`. `--no-external-links` turns other non-`#` links into their text and also drops raw HTML `<a href>` tags (a real `href` attribute, not `data-href` or `href=` inside another attribute's value: raw tags are read with `tagRe()` / `attrValue()` / `replaceAttr()` from `parse.js`, which take quoted values whole; the HTML, merged-PDF and DOCX raw `<img>` handling uses them too), keeping their text and `#anchor` ones (`stripRawLinks()`). Relative `.md` links become the converted sibling (`#section` dropped); with `--link-base` they become `<url>` + their path from the cwd, plus `?web=1` on `*.sharepoint.com` (SharePoint downloads a bare file URL). `convert.js` `folderUrl()` requires an http(s) URL and turns a SharePoint `AllItems.aspx?id=` address into the folder URL; the `id` must be a `/`-rooted folder path on the same site. Out-of-cwd links: plain text with `--no-external-links`, else left relative. User docs: README "Links in delivered documents".
+
+### Icons (`bin/icons.js`)
+
+`:icon:name:` (Tabler names, `-filled` for the filled set) is a marked inline extension registered in `parse.js`, so `icon` tokens reach every renderer. The SVG is built from `@tabler/icons`' `tabler-nodes-{outline,filled}.json` (loaded on the first icon); lookup is own-property only, so `constructor` is an unknown name. Any `:icon:x:` shaped marker (`[^\s:]+`) with an unknown name stays text with one warning per name. Nothing is replaced inside raw `<code>` / `<kbd>` / `<pre>` tags (the tokenizer returns early on marked's `inRawBlock`). An icon token has no text, so `inlineText()` leaves it out of TOC entries and heading slugs. PDF/HTML: the extension's renderer emits an inline `<svg class="icon">` sized 1.2em, lowered 0.2em, with `margin-top:-0.35em` so a line, table row or heading with an icon is as tall as one without; colour from the CSS (`svg.icon` pink deep, white in `thead th`, also inside a link). In a standalone SVG (`iconSvg()` with `opts.color`, DOCX) a child's `currentColor` becomes the colour: Word does not draw `currentColor` paths. DOCX: `collectIcons()` marks icons in a table header row `inHeader` (white, also inside a link; pink deep elsewhere), `prepareIcons()` rasterizes each used name + colour once (`renderSvgToPng()`, in the same browser session as mermaid), and `iconRun()` adds an SVG `ImageRun` with that PNG fallback, lowered with `ImageRun`'s `run: { position }`; headings pass `iconSize` because their runs inherit the style size.
 
 ### Folder merge path (PDF and HTML)
 

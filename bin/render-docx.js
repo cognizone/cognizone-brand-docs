@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { parseMermaidOpts } = require('./mermaid-opts');
 const { decodeEntities, imageInfo, isSvg, tagRe, attrValue } = require('./parse');
+const { iconSvg, collectIcons, ICON_EM, ICON_DROP_EM } = require('./icons');
 
 const {
   Document, Packer, Paragraph, TextRun, ExternalHyperlink, InternalHyperlink, ImageRun,
@@ -109,6 +110,40 @@ async function renderSvgToPng(browser, svg) {
   } finally {
     await page.close();
   }
+}
+
+// ── Icons (:icon:name:, Tabler) ──────────────────────────────────────────────
+// Word 2016+ draws the SVG; older Word and other viewers use the PNG fallback,
+// rasterized from a 128px copy (256px PNG: sharp up to an H2 icon, 24pt)
+let _iconImages = new Map(); // "name|RRGGBB" → { svg, png }
+
+// One image per name + colour used: white in the plum table header row, else pink deep
+async function prepareIcons(browser, icons) {
+  _iconImages = new Map();
+  for (const t of icons) {
+    const color = t.inHeader ? WHITE : PINK_DEEP;
+    const key = `${t.name}|${color}`;
+    if (_iconImages.has(key)) continue;
+    const svg = Buffer.from(iconSvg(t.name, { color: `#${color}` }));
+    const png = await renderSvgToPng(browser, Buffer.from(iconSvg(t.name, { color: `#${color}`, attrs: 'width="128" height="128"' })));
+    if (png) _iconImages.set(key, { svg, png: png.data });
+  }
+}
+
+// Inline icon at ICON_EM × the font size (half-points), lowered by ICON_DROP_EM
+// like the PDF/HTML vertical-align (the run's w:position, half-points)
+function iconRun(name, size, color) {
+  const img = _iconImages.get(`${name}|${color}`);
+  if (!img) return new TextRun({ text: `:icon:${name}:` });
+  const px = Math.round(ICON_EM * size / 2 * 96 / 72 * 10) / 10;
+  return new ImageRun({
+    type: 'svg',
+    data: img.svg,
+    fallback: { type: 'png', data: img.png },
+    transformation: { width: px, height: px },
+    altText: { name, description: name, title: name },
+    run: { position: -Math.round(ICON_DROP_EM * size) },
+  });
 }
 
 function collectMermaidBlocks(tokens) {
@@ -348,6 +383,10 @@ function inlineToRuns(tokens, ctx = {}) {
       case 'image':
         runs.push(imageRun(t.href, decodeEntities(t.text || '')));
         break;
+      case 'icon':
+        // White on the plum table header (inHeader, from collectIcons()), pink deep everywhere else
+        runs.push(iconRun(t.name, ctx.size || ctx.iconSize || BODY_SIZE, t.inHeader ? WHITE : PINK_DEEP));
+        break;
       case 'br':
         runs.push(new TextRun({ break: 1 }));
         break;
@@ -407,7 +446,8 @@ function headingParagraphs(token) {
   const headingLevel = level === 2 ? HeadingLevel.HEADING_2
     : level === 3 ? HeadingLevel.HEADING_3
     : HeadingLevel.HEADING_4;
-  const contentRuns = inlineToRuns(token.tokens, { inherit: true });
+  // iconSize: the Heading2-4 style font sizes (the runs inherit them)
+  const contentRuns = inlineToRuns(token.tokens, { inherit: true, iconSize: { 2: 40, 3: 24 }[level] || 21 });
   const paragraphs = [];
   const children = [];
 
@@ -1115,12 +1155,14 @@ async function renderDocx(parsed, outputFile) {
     ],
   };
 
-  // Pre-render mermaid diagrams and SVG images to PNG, in one browser session (none
-  // is launched when the document has neither)
+  // Pre-render mermaid diagrams, SVG images and icon fallbacks to PNG, in one browser
+  // session (none is launched when the document has none of them)
   const mermaidImages = new Map();
   const mermaidCodes = collectMermaidBlocks(tokens);
   const svgSrcs = collectImageSrcs(tokens).filter(src => loadImage(src)?.svg);
-  if (mermaidCodes.length > 0 || svgSrcs.length > 0) {
+  const icons = collectIcons(tokens);
+  _iconImages = new Map();
+  if (mermaidCodes.length > 0 || svgSrcs.length > 0 || icons.length > 0) {
     const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox'] });
     try {
       for (const code of mermaidCodes) {
@@ -1129,6 +1171,7 @@ async function renderDocx(parsed, outputFile) {
         }
       }
       await prepareSvgImages(browser, svgSrcs);
+      await prepareIcons(browser, icons);
     } finally {
       await browser.close();
     }

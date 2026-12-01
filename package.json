@@ -20,6 +20,7 @@
     "templates/"
   ],
   "dependencies": {
+    "@tabler/icons": "^3.54.0",
     "docx": "^9.16.0",
     "gray-matter": "^4.0.3",
     "marked": "^13.0.0",
