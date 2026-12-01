@@ -904,7 +904,7 @@ try {
 try {
   const { spawnSync } = require('child_process');
   const md = path.join(OUT_DIR, 'icons.md');
-  fs.writeFileSync(md, '---\ntitle: Icons\n---\n\n## :icon:database: Data\n\n'
+  fs.writeFileSync(md, '---\ntitle: Icons\n---\n\n## :icon:database: Data\n\n### Data :icon:arrow-right: flow\n\n'
     + 'Text :icon:check: and :icon:heart-filled: and :icon:no-such-icon: and `:icon:check:`.\n\n'
     + 'Also :icon:constructor: and :icon:Check: and <kbd>:icon:check:</kbd> and :icon:percentage-50:.\n\n'
     + '| :icon:users: Who | [:icon:world: Link](https://example.com) |\n|---|---|\n| :icon:user: Ann | Plain |\n');
@@ -914,12 +914,14 @@ try {
   console.warn = _origWarn;
   assert('icons: contents entry and slug without the marker',
     parsed.tocEntries[0].text === 'Data' && parsed.tocEntries[0].id === 'data', JSON.stringify(parsed.tocEntries[0]));
+  assert('icons: an icon between two words leaves one space in the contents entry',
+    parsed.tocEntries[1].text === 'Data flow' && parsed.tocEntries[1].id === 'data-flow', JSON.stringify(parsed.tocEntries[1]));
 
   const htmlOut = path.join(OUT_DIR, 'icons.html');
   const res = spawnSync(process.execPath, [CONVERT, md, htmlOut, '--format', 'html']);
   const html = fs.readFileSync(htmlOut, 'utf8');
   assert('icons html: inline SVGs; unknown names, code span and raw <kbd> left as text',
-    res.status === 0 && (html.match(/<svg [^>]*class="icon"/g) || []).length === 7
+    res.status === 0 && (html.match(/<svg [^>]*class="icon"/g) || []).length === 8
     && html.includes(':icon:no-such-icon:') && html.includes(':icon:constructor:') && html.includes(':icon:Check:')
     && html.includes('<code>:icon:check:</code>') && html.includes('<kbd>:icon:check:</kbd>')
     && /svg\.icon \{ color: var\(--pink-deep\)/.test(html), res.stderr.toString());
@@ -950,9 +952,9 @@ try {
   const xml = execFileSync('unzip', ['-p', docxOut, 'word/document.xml']).toString();
   const media = execFileSync('unzip', ['-l', docxOut]).toString();
   const svgs = execFileSync('unzip', ['-p', docxOut, 'word/media/*.svg']).toString();
-  assert('icons docx: 7 lowered drawings with SVG + PNG fallback',
-    (xml.match(/<w:position w:val="-\d+"\/><\/w:rPr><w:drawing>/g) || []).length === 7
-    && xml.includes('svgBlip') && (media.match(/\.svg/g) || []).length === 7, media);
+  assert('icons docx: 8 lowered drawings with SVG + PNG fallback',
+    (xml.match(/<w:position w:val="-\d+"\/><\/w:rPr><w:drawing>/g) || []).length === 8
+    && xml.includes('svgBlip') && (media.match(/\.svg/g) || []).length === 8, media);
   assert('icons docx: pink deep icons, white in the table header (also inside a link)',
     svgs.includes('stroke="#C85A8A"') && svgs.includes('fill="#C85A8A"')
     && svgs.split('<svg').filter(x => x.includes('stroke="#FFFFFF"')).length === 2);
