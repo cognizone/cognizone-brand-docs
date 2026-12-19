@@ -157,7 +157,7 @@ Extra optional frontmatter fields used by the cover and footer:
 
 | Field | Use |
 |---|---|
-| `subtitle` | Second title line, in pink |
+| `subtitle` | Subtitle under the title, in pink (smaller than the title) |
 | `summary` | Paragraph under the title. Keep it short: a PDF cover that doesn't fit on one page is cut off (the tool warns) |
 | `classification` | e.g. `Confidential`, shown on the cover and in the footer |
 

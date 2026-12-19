@@ -424,7 +424,10 @@ body {
 }
 
 .cover-subtitle {
+  font-size: 20pt;
+  line-height: 1.2;
   color: var(--pink-deep);
+  margin-top: 6pt;
 }
 
 .cover-summary {

@@ -852,15 +852,15 @@ function buildCoverPage(parsed) {
     spacing: { after: 240, line: 240 },
   }));
 
-  // 3–4. Title (plum) + optional subtitle (pink deep), Calistoga 32pt, line height 1.1
+  // 3–4. Title (plum, Calistoga 32pt, line height 1.1) + optional subtitle (pink deep, 20pt, line height 1.2, 6pt above)
   children.push(new Paragraph({
     children: [new TextRun({ text: title, font: FONT_TITLE, size: 64, color: PLUM })],
     spacing: { after: subtitle ? 0 : 400, line: 264 },
   }));
   if (subtitle) {
     children.push(new Paragraph({
-      children: [new TextRun({ text: subtitle, font: FONT_TITLE, size: 64, color: PINK_DEEP })],
-      spacing: { after: 400, line: 264 },
+      children: [new TextRun({ text: subtitle, font: FONT_TITLE, size: 40, color: PINK_DEEP })],
+      spacing: { before: 120, after: 400, line: 288 },
     }));
   }
 

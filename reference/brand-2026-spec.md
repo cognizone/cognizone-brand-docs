@@ -47,7 +47,7 @@ Top to bottom:
 1. **Logo lockup** — icon `templates/icon.png` (cropped to its nodes, so its left edge is the margin) 13.6 mm tall, a gap of half the icon height (6.8 mm, as the brand's horizontal logo), then "Cognizone" in Roboto bold 20 pt plum, its capitals centred on the icon. One line. Space before 20, after 80. DOCX: Word sits an inline picture on the text baseline, so the wordmark run is raised (`w:position`) by half the icon height minus half the cap height.
 2. **Eyebrow** — Roboto Mono 9 pt pink deep, letter-spacing 3 pt, upper case: `COGNIZONE / {type}`; `COGNIZONE / {id}` when there is no type; `COGNIZONE` when neither. Space after 12.
 3. **Title** — Calistoga 32 pt plum, line height 1.1.
-4. **Subtitle** (frontmatter `subtitle`, optional) — Calistoga 32 pt pink deep, directly under the title. Space after the title block 20.
+4. **Subtitle** (frontmatter `subtitle`, optional) — Calistoga 20 pt pink deep, line height 1.2, 6 pt under the title (the reference sets it at the title's 32 pt; smaller here so a longer subtitle does not compete with the title). Space after the title block 20.
 5. **Summary** (frontmatter `summary`, optional) — Roboto 12 pt plum soft, line height 1.33. Space after 30.
 6. **Metadata table** — rows for the fields that are present, in this order: ID, Type, Status, Version, Date, Author, Client, Project (the title is not repeated). Width 60 % of the text block. Label cell: sand fill, Roboto Mono 7.5 pt muted, upper case, letter-spacing 1 pt. Value cell: Roboto 9.5 pt ink. Horizontal rules only, 0.5 pt rule colour.
 7. **Bottom of the page** (anchored to the page bottom):
@@ -104,6 +104,6 @@ All optional.
 
 | Field | Use |
 |---|---|
-| `subtitle` | Pink second title line on the cover |
+| `subtitle` | Pink subtitle under the title on the cover (20 pt) |
 | `summary` | Paragraph under the title on the cover |
 | `classification` | e.g. `Confidential` — cover date line and footer |

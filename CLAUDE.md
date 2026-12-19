@@ -174,7 +174,7 @@ All fields are optional, plus `subtitle`, `summary` and `classification`. How ea
 | Field | Cover | Header | Footer |
 |---|---|---|---|
 | `title` | Title (Calistoga 32pt plum) | `{id} - {title}` | — |
-| `subtitle` | Second title line (pink) | — | — |
+| `subtitle` | Subtitle under the title (Calistoga 20pt pink) | — | — |
 | `summary` | Paragraph under the title | — | — |
 | `type` | Eyebrow `COGNIZONE / {type}` + table row | — | — |
 | `id` | Eyebrow when there is no type + table row | `{id} - {title}` | — |

@@ -498,6 +498,9 @@ try {
     'IRI in code block was dropped or unescaped');
   assert('2026 docx: subtitle and summary on cover',
     docXml.includes('>Second title line<') && docXml.includes('>Cover summary paragraph.<'));
+  assert('2026 docx: subtitle is 20pt, title 32pt',
+    /<w:sz w:val="40"\/>(?:(?!<\/w:r>).)*>Second title line</.test(docXml) && /<w:sz w:val="64"\/>/.test(docXml),
+    'cover subtitle run is not size 40 half-points');
   assert('2026 docx: classification in footer', ftrXml.includes('Confidential'));
   assert('2026 docx: classic green not used', !docXml.includes('058775'));
   const centred = docXml.split('</w:p>').find(p => p.includes('>pending<')) || '';
@@ -541,6 +544,7 @@ try {
   assert('2026 html: section-number dots tightened', /\d<span class="num-dot">\.<\/span>\d/.test(html) && html.includes('.num-dot {'));
   assert('2026 html: subtitle and summary on cover',
     html.includes('Second title line') && html.includes('Cover summary paragraph.'));
+  assert('2026 html: subtitle is 20pt', /\.cover-subtitle \{[^}]*font-size: 20pt/.test(html));
   assert('2026 html: no external requests', !/(src|href)=["']https?:\/\/(?!cogni\.zone)/.test(html.replace(/<a [^>]*>/g, '')));
 } catch (e) {
   assert('2026 html: content checks', false, e.message);
